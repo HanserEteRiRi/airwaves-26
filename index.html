@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; frame-src 'self' blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'; object-src 'none'">
+<link rel="icon" href="data:,">
+<title>年末电台 · 私人放映</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;background:#171626;color:#fdf8e9;font-family:system-ui,'Microsoft YaHei',sans-serif;overflow:hidden}
+main{position:fixed;inset:0;display:grid;align-items:safe center;justify-items:center;padding:22px;overflow:auto;background:radial-gradient(#fefbfa17 .8px,transparent 1px) 0 0 / 8px 8px, #171626}
+article{border:1px solid #57556b;box-shadow:7px 9px 0 #0d0e19;width:min(100%,408px);background:#25243a;border-radius:22px;padding:24px;text-align:center}
+header,footer,.controls{display:flex;gap:10px;align-items:center;justify-content:space-between}header,footer{font:750 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.095em}
+header b{display:flex;gap:9px;align-items:center;color:#ffe571}header i{border-radius:100%;width:9px;height:9px;background:#ff886c;box-shadow:0 0 15px #ff9165c9}
+.turn{display:grid;place-items:center;margin:24px auto 17px;isolation:isolate;position:relative;width:155px;height:155px}
+.vinyl{position:absolute;inset:0;border:4px solid #0b0b13;box-shadow:0 4px 0 #0b0b13;z-index:-1;border-radius:100%;background:repeating-radial-gradient(#0000 0px 3px,#e7e4ff26 4px 4.8px),conic-gradient(#0a0911 0 8%,#524e76 16%,#0a0911 20% 43%,#373452 54%,#070610 56% 68%,#4c456b 78%,#090810 88%);animation:spin 6s linear infinite}
+.turn svg{display:block;width:88px;background:#fada56;border:4px solid #141225;border-radius:100%;box-shadow:0 0 0 2px #0b0b13}
+article h1{font-size:26px;letter-spacing:-.03em;line-height:1.28;margin:15px auto 10px;font-weight:890}
+p{line-height:1.75;font-size:14px;color:#e3e1f1;max-width:295px;margin:0 auto;text-align:center}
+footer{margin-top:22px;padding-top:14px;color:#c4c1d4;font-size:11px;border-top:1px dashed #77758c}
+footer .equalizer{font-weight:900;letter-spacing:.22em;color:#ffdc63}
+button{border:0;background:#ffdf69;color:#191733;font:780 15px/1.3 inherit;border-radius:25px;padding:12px 18px;cursor:pointer;white-space:nowrap;font-weight:750}
+.controls{margin-top:18px;justify-content:center}textarea{display:block;width:100%;padding:10px 12px;font:14px/1.5 inherit;border-radius:11px;border:1px solid #868497;color:white;background:#171626;margin:15px 0 0}
+[hidden]{display:none!important}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0;visibility:hidden}
+@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.vinyl{animation:none}}
+@media(max-height:550px){.turn{width:90px;height:90px;margin:10px auto}.turn svg{width:56px}article{padding:16px 22px}article h1{font-size:22px;margin:10px auto}footer{margin-top:15px;padding-top:10px}}
+</style>
+</head>
+<body>
+<main>
+<article>
+<header><b><i></i> PRIVATE FM</b><span>YEAR IN CHAT</span></header>
+<div class="turn"><div class="vinyl"></div><svg viewBox="0 0 80 80" fill="none" aria-hidden="true"><rect x="21" y="36" width="38" height="27" rx="7" fill="#23213c"/><path d="M29 38V28a11 11 0 1 1 22 0v10" stroke="#23213c" stroke-width="6"/><circle cx="40" cy="48" r="5" fill="#ffeb94"/><path d="M40 48v8" stroke="#ffeb94" stroke-width="4" stroke-linecap="round"/></svg></div>
+<div aria-live="polite"><h1 id="title">这一期，凭链接入场。</h1><p id="note">请复制朋友发来的完整链接，用浏览器打开。别漏掉 # 后面的部分。</p></div>
+<noscript>请在支持 JavaScript 的浏览器中打开。</noscript>
+<div id="paste" hidden><textarea id="input" aria-label="完整链接" rows="2" placeholder="把完整分享链接粘贴在这里" spellcheck="false" autocomplete="off" autocapitalize="none"></textarea></div>
+<div class="controls"><button id="key">粘贴完整链接</button><button id="load" hidden>开始收听</button><button id="retry" hidden>再试一次</button></div>
+<footer><span>仅向持有完整链接的人开放</span><span class="equalizer">▎▌▋▎▌</span></footer>
+</article>
+</main>
+<script>
+/* No analytics, external resources, submitted forms or persistent storage. */
+(()=> {
+ const el=id=>document.getElementById(id)
+ function show(title,note,action='key'){
+  el('title').textContent=title;el('note').textContent=note
+  for(let c of ['key','load','retry'])el(c).hidden=c!==action
+  el('paste').hidden=action!=='load'
+ }
+ const gate=/^[0-9a-f]{80}$/i
+ let busy=false
+ const fragment=()=>location.hash.slice(1).trim()
+ const hex=s=>new Uint8Array(s.match(/../g).map(x=>parseInt(x,16)))
+ async function openPart(info){
+  if(!gate.test(info))throw Error('invalid')
+  let a=info.slice(0,16).toLowerCase()
+  const ctrl=new AbortController(),tid=setTimeout(()=>ctrl.abort(),30000)
+  try{
+   const part=await fetch('./audio/'+a+'.bin',{credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal,redirect:'error'})
+   if(!part.ok)throw Error(part.status===404?'invalid':'offline')
+   const data=new Uint8Array(await part.arrayBuffer())
+   const key=await crypto.subtle.importKey('raw',hex(info.slice(16)),{name:'AES-GCM'},false,['decrypt'])
+   return await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12),additionalData:new TextEncoder().encode('annual-v1/'+a),tagLength:128},key,data.subarray(12))
+  }finally{clearTimeout(tid)}
+ }
+ async function run(s){
+  if(busy)return
+  if(!gate.test(s)){
+   if(s)show('链接好像少了一截。','请重新复制整条分享链接，包括 # 后的部分。')
+   return
+  }
+  if(!isSecureContext||!window.crypto?.subtle){show('请换个浏览器打开。','用系统浏览器打开完整的 HTTPS 链接即可。',null);return}
+  busy=true;show('正在拆开这一年的回忆…','内容在这台设备上解密。图片随翻页载入。',null)
+  let bundle
+  try{bundle=JSON.parse(new TextDecoder().decode(await openPart(s)))}
+  catch(e){
+   busy=false
+   if(e.name==='OperationError'||e.message==='invalid')show('这条链接打不开。','可能是链接不完整或已经失效。请找朋友拿一份新的完整链接。')
+   else show('这次没能连上电台。','请检查网络，再试一次。也可以在系统浏览器中打开。','retry')
+   return
+  }
+  const frame=document.createElement('iframe')
+  frame.title='年末私人放映';frame.setAttribute('sandbox','allow-scripts allow-downloads allow-modals')
+  frame.referrerPolicy='no-referrer'
+  const timeout=setTimeout(()=>show('浏览器没有回应。','建议用系统浏览器打开完整链接。','retry'),12000)
+  window.addEventListener('message',async e=>{
+   if(e.source!==frame.contentWindow||!e.data)return
+   if(e.data.loaded){
+    clearTimeout(timeout);el('input').value=''
+    document.querySelector('main').hidden=true;frame.style.visibility='visible';frame.contentWindow.focus()
+    return
+   }
+   const id=e.data.get
+   if(typeof id!=='string'||!Object.hasOwn(bundle.assets,id))return
+   try{
+    const buffer=await openPart(bundle.assets[id])
+    frame.contentWindow.postMessage({id,buffer},'*',[buffer])
+   }catch{frame.contentWindow.postMessage({id,failed:true},'*')}
+  })
+  frame.srcdoc=bundle.page;bundle.page=null;document.body.append(frame)
+ }
+ el('key').onclick=()=>{show('用完整链接打开','链接只在本页读取。','load');el('input').focus()}
+ el('load').onclick=()=>{
+  const s=el('input').value.trim().split('#').pop()
+  el('input').value=''
+  if(!gate.test(s)){show('请检查一下链接。','要包含 # 后完整的一串字母和数字。','load');return}
+  history.replaceState(null,'','#'+s);run(s)
+ }
+ el('retry').onclick=()=>location.reload()
+ addEventListener('hashchange',()=>location.reload());run(fragment())
+})()
+</script></body></html>
